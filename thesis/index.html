@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheap Hours, Expensive Chips · Hanna Boudara</title>
+<meta name="description" content="When does it pay for an AI data center to be flexible? A year of hourly electricity prices from Virginia and Texas, a simulator, and the answer in dollars. Senior thesis end-of-semester report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+:root { --ink: #111111; --muted: #555555; --rule: #CFCFCF; --accent: #1B4F8C; --tint: #EEF2F7; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #FFFFFF; color: var(--ink); font-family: 'STIX Two Text', 'Times New Roman', Times, serif; font-size: 18px; line-height: 1.65; }
+.wrap { max-width: 720px; margin: 0 auto; padding: 64px 20px 96px; }
+a { color: var(--accent); }
+a:hover { color: #0E2F57; }
+.kicker { margin: 0; text-align: center; font-size: 13px; letter-spacing: 0.08em; color: var(--muted); }
+h1 { margin: 22px 0 0; text-align: center; font-size: clamp(28px, 5vw, 38px); line-height: 1.2; font-weight: 600; }
+.author { margin: 22px 0 0; text-align: center; font-size: 19px; }
+.affil { margin: 4px 0 0; text-align: center; font-size: 16px; font-style: italic; color: #444444; }
+.abstract { margin: 44px 32px 0; }
+.abstract h2 { margin: 0 0 8px; text-align: center; font-size: 15px; letter-spacing: 0.04em; }
+.abstract p { font-size: 17px; line-height: 1.6; }
+nav.toc { margin: 40px 0 0; padding: 18px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); column-gap: 32px; row-gap: 4px; font-size: 16px; }
+nav.toc a { color: var(--ink); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); text-decoration: underline; }
+h2 { margin: 56px 0 14px; font-size: 24px; line-height: 1.3; font-weight: 600; }
+h3 { margin: 32px 0 10px; font-size: 19px; line-height: 1.35; font-weight: 600; }
+p { margin: 0 0 16px; text-align: justify; hyphens: auto; }
+ul, ol { margin: 0 0 16px; padding-left: 24px; }
+li { margin-bottom: 6px; }
+.table { overflow-x: auto; margin: 20px 0 28px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+caption { caption-side: top; text-align: left; font-size: 15px; padding-bottom: 8px; }
+th, td { padding: 7px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
+thead th { border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); font-weight: 600; }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 1.5px solid var(--ink); }
+tbody th { font-weight: 400; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+figure { margin: 36px 0; }
+figure .scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; height: auto; font-family: 'STIX Two Text', 'Times New Roman', serif; }
+figcaption { margin-top: 12px; font-size: 15px; line-height: 1.55; text-align: justify; }
+figcaption b { font-weight: 600; }
+.wide { width: min(1100px, calc(100vw - 40px)); position: relative; left: 50%; transform: translateX(-50%); }
+.wide img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+.wide figcaption { max-width: 720px; margin-left: auto; margin-right: auto; }
+.note { font-size: 15px; color: var(--muted); }
+.back { margin: 0 0 36px; font-size: 15px; text-align: left; }
+.back a { color: var(--muted); text-decoration: none; }
+.back a:hover { color: var(--accent); }
+.katex { font-size: 1.08em; }
+.math { overflow-x: auto; overflow-y: hidden; margin: 18px 0 22px; }
+.math .katex-display { margin: 0; padding: 2px 0; }
+.narrow-only { display: none; }
+.cite { margin: 48px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--muted); }
+footer { max-width: 720px; margin: 0 auto; padding: 0 20px 48px; font-size: 14px; color: var(--muted); }
+@media (max-width: 600px) {
+  body { font-size: 17px; }
+  .wrap { padding-top: 40px; }
+  .abstract { margin: 32px 0 0; }
+  p, figcaption { text-align: left; hyphens: manual; }
+  figure .scroll svg { min-width: 560px; }
+  .wide-only { display: none; }
+  .narrow-only { display: block; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<p class="back"><a href="/">← Hanna Boudara</a></p>
+<p class="kicker">SENIOR THESIS · END-OF-SEMESTER REPORT · DECEMBER 2026</p>
+<h1>Cheap Hours, Expensive Chips: When Does Flexibility Pay for AI Data Centers?</h1>
+<p class="author">Hanna Boudara</p>
+<p class="affil">Risk, Data &amp; Financial Engineering, Duke University</p>
+
+<section class="abstract" aria-labelledby="abstract-h">
+<h2 id="abstract-h">Abstract</h2>
+<p>AI data centers are straining electricity markets, but they may also be able to ease that strain. Using a year of hourly day-ahead and real-time prices for Virginia (PJM) and Texas (ERCOT), I simulate a 1 MW data center that can delay a quarter of its work by up to 24 hours. Moving that work out of expensive hours is worth about $247,000–305,000 per flexible megawatt per year in Virginia and $78,000–100,000 in Texas. Running work at night barely helps, while a simple rule based on the past four weeks' prices captures about 80% of an optimizer's savings. Because most data centers buy power on fixed contracts, these figures measure the value to whoever carries the hourly price risk. I end with the design of three AI agents that will automate parts of the research in the spring.</p>
+</section>
+
+<nav class="toc" aria-label="Contents">
+<a href="#s1">1 &nbsp;Introduction</a>
+<a href="#s6">6 &nbsp;Results</a>
+<a href="#s2">2 &nbsp;How electricity markets work</a>
+<a href="#s7">7 &nbsp;Business and market view</a>
+<a href="#s3">3 &nbsp;Data</a>
+<a href="#s8">8 &nbsp;Limitations</a>
+<a href="#s4">4 &nbsp;What the price data shows</a>
+<a href="#s9">9 &nbsp;Agentic AI next steps</a>
+<a href="#s5">5 &nbsp;The simulator</a>
+<a href="#refs">References</a>
+</nav>
+
+<!-- 1 -->
+<h2 id="s1">1 &nbsp;Introduction</h2>
+<p>This semester I kept asking myself questions about the future of AI. Many companies used to push employees to use as much AI as possible ("tokenmaxxing"). But as AI became more expensive, the focus shifted: people now want to cut the cost of AI while keeping productivity up. So I asked myself: how could AI be cheaper?</p>
+<p>I looked at what goes into the price of AI. Most of it is the cost of the computers (GPUs) that run it. Electricity is only about 2–4%, but it is a real variable cost, and at the scale of AI data centers a small share adds up to a lot of money.</p>
+<p>Electricity prices also change a lot during the day. My idea was to build a scheduler, a kind of load balancer for AI work, that moves work that can wait into the hours when electricity is cheap, and to measure how much money that saves.</p>
+<p><b>Research question.</b> AI data centers are straining electricity markets, but they may also be able to ease that strain. When does it pay for a data center to be flexible, and which way of deciding when to run its work pays best?</p>
+<p><b>Why now.</b></p>
+<ul>
+<li><b>Demand is surging.</b> Gartner expects data center electricity use to grow 26% in 2026, with dedicated US AI data centers alone using about 68 TWh [1].</li>
+<li><b>Peak costs have exploded.</b> PJM's capacity price rose from $28.92 per MW-day (2024/25) to $269.92 (2025/26), then hit the cap at $329.17 (2026/27) and $333.44 (2027/28). The 2027/28 auction was driven by a 5,250 MW rise in forecast demand, almost entirely from data centers [2, 3].</li>
+<li><b>Not all AI work is urgent.</b> OpenAI, Anthropic and Google already sell "can wait" AI at 50% off, with answers within 24 hours [4].</li>
+<li><b>Flexibility helps both sides.</b> If that work moves out of the grid's busiest hours, the data center pays less and the grid needs fewer expensive peak power plants.</li>
+</ul>
+<p><b>Point of view and scope.</b> I take the data center's point of view, with a financial focus: every result is measured in dollars. The study covers two markets, Virginia and Texas, one full year of prices, and three kinds of flexibility. This semester covered the first one, moving work in time with a scheduler; batteries and pausing come in the spring.</p>
+
+<!-- 2 -->
+<h2 id="s2">2 &nbsp;How electricity markets work</h2>
+<p>Power plants sell electricity through an auction run by the grid operator, and the most expensive plant needed sets the price for everyone, which is why prices spike in the busiest hours.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 720 320" role="img" aria-label="Figure 1: how electricity reaches a data center and where the scheduler fits">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#111111"/></marker></defs>
+<g fill="#FFFFFF" stroke="#111111" stroke-width="1">
+<rect x="0.5" y="20.5" width="155" height="63"/><rect x="188.5" y="20.5" width="155" height="63"/><rect x="376.5" y="20.5" width="155" height="63"/><rect x="564.5" y="20.5" width="155" height="63"/>
+</g>
+<g fill="#EEF2F7" stroke="#111111" stroke-width="1"><rect x="100.5" y="130.5" width="155" height="63"/><rect x="276.5" y="130.5" width="155" height="63"/></g>
+<rect x="189" y="241" width="154" height="62" fill="#E8EEF6" stroke="#1B4F8C" stroke-width="2"/>
+<g fill="none" stroke="#111111" stroke-width="1">
+<line x1="157" y1="52" x2="185" y2="52" marker-end="url(#ah)"/><line x1="345" y1="52" x2="373" y2="52" marker-end="url(#ah)"/><line x1="533" y1="52" x2="561" y2="52" marker-end="url(#ah)"/>
+<path d="M266 84 V107 H178 V127" marker-end="url(#ah)"/><path d="M266 107 H354 V127" marker-end="url(#ah)"/>
+<path d="M178 194 V217 H240 V238" marker-end="url(#ah)"/><path d="M354 194 V217 H292 V238" marker-end="url(#ah)"/>
+<path d="M345 272 H642 V87" marker-end="url(#ah)"/>
+</g>
+<g text-anchor="middle" fill="#111111">
+<text x="78" y="48" font-size="15" font-weight="600">Power plants</text><text x="78" y="68" font-size="13" fill="#444444">sell electricity</text>
+<text x="266" y="48" font-size="15" font-weight="600">Grid operator</text><text x="266" y="68" font-size="13" fill="#444444">PJM or ERCOT auction</text>
+<text x="454" y="48" font-size="15" font-weight="600">Utility</text><text x="454" y="68" font-size="13" fill="#444444">resells the power</text>
+<text x="642" y="48" font-size="15" font-weight="600">Data center</text><text x="642" y="68" font-size="13" fill="#444444">uses the power</text>
+<text x="178" y="158" font-size="15" font-weight="600">Day-ahead price</text><text x="178" y="178" font-size="13" fill="#444444">set the day before</text>
+<text x="354" y="158" font-size="15" font-weight="600">Real-time price</text><text x="354" y="178" font-size="13" fill="#444444">set every 5 minutes</text>
+<text x="266" y="268" font-size="15" font-weight="600">My scheduler</text><text x="266" y="288" font-size="13" fill="#444444">decides when work runs</text>
+</g>
+<text x="420" y="263" font-size="13" font-style="italic" fill="#444444">shifts flexible work in time</text>
+</svg>
+</div>
+<figcaption><b>Figure 1.</b> How electricity reaches a data center. Power flows from left to right and money flows back. The shaded boxes are my data (the auction's two prices); the blue box is my model, which changes when the data center draws power.</figcaption>
+</figure>
+
+<h3>2.1 One day, step by step</h3>
+<ol>
+<li><b>The day before,</b> power plants offer their power for each hour of tomorrow at a price that reflects their running costs.</li>
+<li><b>Buyers</b> (utilities and retailers) say how much their customers will need.</li>
+<li><b>The grid operator</b> lines up offers from cheapest to most expensive and accepts them until demand is met. The last plant needed sets the price paid to every plant: the <b>day-ahead price</b>, published the afternoon before.</li>
+<li><b>On the day,</b> reality differs from the plan (weather, a plant breaking down), so the operator re-dispatches every 5 minutes. Differences are settled at the <b>real-time price</b>, which can spike.</li>
+<li><b>The data center</b> pays its utility or retail supplier, not the auction directly (section 7.2).</li>
+</ol>
+
+<h3>2.2 Why prices spike: an illustrative example</h3>
+<p>Say the grid needs 100 MW at 6 pm and receives the offers below. Meeting 100 MW needs 10 MW from the old peaker, so every plant is paid $150/MWh. At 85 MW the peaker is not needed and the price is $40. A little extra demand at the peak pulls in the most expensive plant, so moving even a small amount of work out of peak hours matters.</p>
+<div class="table"><table>
+<thead><tr><th>Plant</th><th class="n">Can make</th><th class="n">Asks for</th></tr></thead>
+<tbody>
+<tr><td>Wind farm</td><td class="n">40 MW</td><td class="n">$0/MWh</td></tr>
+<tr><td>Nuclear plant</td><td class="n">30 MW</td><td class="n">$20/MWh</td></tr>
+<tr><td>Efficient gas plant</td><td class="n">20 MW</td><td class="n">$40/MWh</td></tr>
+<tr><td>Old gas "peaker"</td><td class="n">20 MW</td><td class="n">$150/MWh</td></tr>
+</tbody></table></div>
+
+<h3>2.3 Virginia and Texas pay plants differently</h3>
+<div class="table"><table>
+<thead><tr><th></th><th>Virginia (PJM)</th><th>Texas (ERCOT)</th></tr></thead>
+<tbody>
+<tr><th scope="row">How plants are paid</th><td>Energy, plus a capacity payment for being available at peak</td><td>Energy only</td></tr>
+<tr><th scope="row">Capacity market</th><td>An auction about three years ahead; customers pay by their use in peak hours</td><td>None: price spikes, up to a $5,000/MWh cap, reward building plants</td></tr>
+<tr><th scope="row">Peak charge for customers</th><td>Capacity costs</td><td>4CP transmission charge, set by use in four summer peak intervals</td></tr>
+<tr><th scope="row">How flexibility saves money</th><td>Avoid expensive hours and cut capacity charges</td><td>Dodge rare extreme hours, use negative-price hours, cut the 4CP charge</td></tr>
+</tbody></table></div>
+
+<!-- 3 -->
+<h2 id="s3">3 &nbsp;Data</h2>
+<p>The core dataset is one year of hourly wholesale electricity prices for Virginia and Texas: 8,760 hours, from November 1, 2025 to October 31, 2026, merged into one validated file.</p>
+<h3>3.1 Sources</h3>
+<div class="table"><table>
+<thead><tr><th></th><th>Virginia</th><th>Texas</th></tr></thead>
+<tbody>
+<tr><th scope="row">Grid operator</th><td>PJM</td><td>ERCOT</td></tr>
+<tr><th scope="row">Location</th><td>Dominion zone ("DOM")</td><td>North Hub ("HB_NORTH")</td></tr>
+<tr><th scope="row">Day-ahead prices</th><td>Hourly, Day-Ahead Hourly LMPs [5]</td><td>Hourly, Historical DAM Load Zone and Hub Prices, NP4-180-ER [7]</td></tr>
+<tr><th scope="row">Real-time prices</th><td>Hourly, Real-Time Hourly LMPs [6]</td><td>Every 15 minutes, Historical RTM Load Zone and Hub Prices, NP6-785-ER [8]</td></tr>
+<tr><th scope="row">Price detail</th><td>Total, split into energy, congestion and loss</td><td>Total</td></tr>
+<tr><th scope="row">How I got it</th><td>PJM Data Miner 2 web export</td><td>Public yearly files</td></tr>
+<tr><th scope="row">Use rules</th><td>Internal use only, no redistribution</td><td>Public</td></tr>
+</tbody></table></div>
+<h3>3.2 Why these choices</h3>
+<ul>
+<li><b>Virginia</b> is the largest data-center market in the world, so if flexibility pays anywhere, it pays there.</li>
+<li><b>Texas</b> is one of the fastest-growing data-center markets and works differently: no capacity market, a $5,000/MWh price cap and frequent negative prices. Comparing the two shows how market design changes the value of flexibility.</li>
+<li><b>Day-ahead and real-time.</b> A real data center can only plan on day-ahead prices, known the afternoon before, but it pays what actually happens. Using both keeps the model honest and measures the cost of forecast surprises.</li>
+<li><b>One recent full year.</b> It covers every season and includes the January 2026 winter storm, a real stress test.</li>
+<li><b>Hourly.</b> This matches how work is scheduled and how the day-ahead market works. For Texas, I averaged the four 15-minute real-time prices in each hour and kept the highest and lowest, so short spikes are not hidden.</li>
+</ul>
+
+<!-- 4 -->
+<h2 id="s4">4 &nbsp;What the price data shows</h2>
+<p>Prices are calm most of the time, with a few huge spikes: that is the opportunity a flexible data center can use. I built four views of the year (month by month, the daily pattern in summer and winter, hours above price thresholds, and real-time surprises) and a summary table.</p>
+<div class="table"><table>
+<thead><tr><th>Measure</th><th class="n">Virginia (PJM, DOM)</th><th class="n">Texas (ERCOT, North Hub)</th></tr></thead>
+<tbody>
+<tr><td>Average real-time price</td><td class="n">$87/MWh</td><td class="n">$33/MWh</td></tr>
+<tr><td>Highest real-time hour</td><td class="n">$4,234/MWh<br><span class="note">Sep 16, 2026, 7 pm ET</span></td><td class="n">$1,382/MWh<br><span class="note">Jan 28, 2026, 7 am CT</span></td></tr>
+<tr><td>Real-time hours above $1,000/MWh</td><td class="n">54</td><td class="n">2</td></tr>
+<tr><td>Real-time hours below $0/MWh</td><td class="n">0</td><td class="n">263</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Spikes cluster.</b> Many extreme hours come in a few events, above all the January 2026 winter storm.</li>
+<li><b>Cheap hours move with the seasons.</b> The daily price shape in summer differs from winter, so there is no fixed "cheap time" of day.</li>
+<li><b>Surprises differ by market.</b> In Virginia, real-time spikes were bigger than day-ahead prices had predicted; in Texas it was the opposite.</li>
+<li><b>Texas has negative-price hours,</b> when wind and solar output is high and demand is low.</li>
+<li><b>Virginia power costs much more on average,</b> about 2.7 times Texas in real time, so there is more to save there per hour moved.</li>
+</ul>
+
+<!-- 5 -->
+<h2 id="s5">5 &nbsp;The simulator</h2>
+<p>The simulator is a virtual data center plus an optimizer that decides when its flexible work runs, so flexibility can be tested on real prices without owning a data center.</p>
+<h3>5.1 The virtual data center</h3>
+<p>Real workload data is private, so I built a simple, stylized data center with stated assumptions. Results are reported per megawatt of flexible work, so they scale to any data center size.</p>
+<div class="table"><table>
+<thead><tr><th>Part</th><th>Size</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Capacity</td><td>1 MW</td><td>The most power it can draw at once</td></tr>
+<tr><td>Always-on work</td><td>0.60 MW</td><td>Must run now, like live chatbot answers</td></tr>
+<tr><td>Flexible work</td><td>0.25 MWh arriving every hour</td><td>Can run any time in the next 24 hours, like batch jobs; a job can be split across hours</td></tr>
+<tr><td>Room for flexible work</td><td>up to 0.40 MWh per hour</td><td>Capacity minus always-on work</td></tr>
+</tbody></table></div>
+<h3>5.2 The optimizer</h3>
+<p><b>In words.</b> The optimizer looks at the price of every hour in the week and decides, for each job, how much of it to run in each of the 24 hours it is allowed to wait. Out of all the plans that finish every job on time and never use more room than the data center has, it picks the one with the lowest total electricity cost. Roughly, it fills the cheapest hours first, and when two jobs want the same cheap hour, it gives that hour to the job with fewer other cheap options (the example in section 5.3 shows this).</p>
+<p><b>In math.</b> The notation:</p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span>: an hour of the week, and <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.05724em;">j</span></span></span></span>: a job, the flexible work that arrives in hour <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.05724em;">j</span></span></span></span>.</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.05764em;">E</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.25</span></span></span></span>: the energy each job needs, in MWh.</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span>: the hours job <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.05724em;">j</span></span></span></span> may run in, the 24 hours starting with the hour it arrives.</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.40</span></span></span></span>: the room for flexible work in one hour, in MWh (1 MW minus the 0.60 MW of always-on work).</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>: the price in hour <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span>, in $/MWh.</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span>: the decision, how many MWh of job <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.05724em;">j</span></span></span></span> run in hour <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span>. It exists only for hours in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span>, so no work runs before it arrives or after its deadline.</li>
+</ul>
+<p>The optimizer chooses every <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span> to solve:</p>
+<div class="math wide-only"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:9.8692em;vertical-align:-4.6846em;"></span><span class="mord"><span class="mtable"><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:5.1846em;"><span style="top:-7.1846em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord text"><span class="mord">minimize</span></span><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-4.4208em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord text"><span class="mord">subject to</span></span><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-1.5792em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"></span></span><span style="top:0.9746em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:4.6846em;"><span></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:5.1846em;"><span style="top:-7.1846em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.9em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.25em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8723em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4138em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span><span style="top:-4.4208em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8557em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mrel mtight">∈</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.13889em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3281em;"><span style="top:-2.357em;margin-left:-0.1389em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2819em;"><span></span></span></span></span></span></span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4917em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.05764em;">E</span></span></span><span style="top:-1.5792em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8723em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4138em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span></span></span><span style="top:0.9746em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:4.6846em;"><span></span></span></span></span></span><span class="arraycolsep" style="width:1em;"></span><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:5.1846em;"><span style="top:-7.1846em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"></span></span><span style="top:-4.4208em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"></span></span><span style="top:-1.5792em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"></span></span><span style="top:0.9746em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:4.6846em;"><span></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:5.1846em;"><span style="top:-7.1846em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord"></span><span class="mord text" style="color:#555555;"><span class="mord" style="color:#555555;">total cost of the flexible work</span></span></span></span><span style="top:-4.4208em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord"></span><span class="mord text" style="color:#555555;"><span class="mord" style="color:#555555;">for every job </span></span><span class="mord mathnormal" style="margin-right:0.05724em;color:#555555;">j</span><span class="mord text" style="color:#555555;"><span class="mord" style="color:#555555;">: finished on time</span></span></span></span><span style="top:-1.5792em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord"></span><span class="mord text" style="color:#555555;"><span class="mord" style="color:#555555;">for every hour </span></span><span class="mord mathnormal" style="color:#555555;">t</span><span class="mord text" style="color:#555555;"><span class="mord" style="color:#555555;">: never overfilled</span></span></span></span><span style="top:0.9746em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord"></span><span class="mord text" style="color:#555555;"><span class="mord" style="color:#555555;">no negative amounts</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:4.6846em;"><span></span></span></span></span></span></span></span></span></span></span></span></div>
+<div class="math narrow-only"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:9.8692em;vertical-align:-4.6846em;"></span><span class="mord"><span class="mtable"><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:5.1846em;"><span style="top:-7.1846em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord text"><span class="mord">minimize</span></span><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-4.4208em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord text"><span class="mord">subject to</span></span><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-1.5792em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"></span></span><span style="top:0.9746em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:4.6846em;"><span></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:5.1846em;"><span style="top:-7.1846em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.9em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.25em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8723em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4138em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span><span style="top:-4.4208em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8557em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mrel mtight">∈</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.13889em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3281em;"><span style="top:-2.357em;margin-left:-0.1389em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2819em;"><span></span></span></span></span></span></span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4917em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.05764em;">E</span></span></span><span style="top:-1.5792em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8723em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4138em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.07153em;">C</span></span></span><span style="top:0.9746em;"><span class="pstrut" style="height:3.05em;"></span><span class="mord"><span class="mord"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:4.6846em;"><span></span></span></span></span></span></span></span></span></span></span></span></div>
+<p>The first line is the goal: in each hour, the price times all the flexible work run in that hour, added up over the week. The second line says every job gets exactly the energy it needs inside its window. The third says the flexible work in any hour fits in the room left by the always-on work. The always-on work costs the same whatever the plan, so it is left out of the goal.</p>
+<p><b>Why the answer is the true minimum.</b> The cost and every rule are sums of amounts multiplied by fixed numbers, with no yes-or-no choices. A problem of this shape is called a linear program, and standard methods solve it exactly: no other plan that follows the rules costs less. One week has 168 jobs × 24 possible hours, about 4,000 amounts to choose, and takes seconds to solve.</p>
+<p><b>Plan on day-ahead, pay real-time.</b> A real data center only knows day-ahead prices when it plans, so the optimizer plans with <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0883em;vertical-align:-0.247em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mspace mtight" style="margin-right:0.1952em;"></span><span class="mord text mtight"><span class="mord mtight">DA</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span></span></span></span>. Call its plan <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6887em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">∗</span></span></span></span></span></span></span></span></span></span></span></span>. I then price that plan at the real-time prices that actually happened, and compare it with running every job in the hour it arrives:</p>
+<div class="math"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord text"><span class="mord">cost</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4638em;vertical-align:-1.4138em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.9em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.25em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mspace mtight" style="margin-right:0.1952em;"></span><span class="mord text mtight"><span class="mord mtight">RT</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8723em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4138em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7387em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight">t</span></span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">∗</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3831em;"><span></span></span></span></span></span></span></span></span></span></span></div>
+<div class="math"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8623em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">savings</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1281em;vertical-align:-0.836em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.2921em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord text"><span class="mord">cost</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">immediate</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord text"><span class="mord">cost</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">immediate</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord text"><span class="mord">cost</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.836em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8056em;vertical-align:-0.0556em;"></span><span class="mord">100%</span></span></span></span></span></div>
+<p>A "perfect hindsight" version plans with <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0883em;vertical-align:-0.247em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-2.453em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mspace mtight" style="margin-right:0.1952em;"></span><span class="mord text mtight"><span class="mord mtight">RT</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span></span></span></span> instead. It is impossible in practice, but it gives the ceiling on savings.</p>
+<h3>5.3 How it was tested</h3>
+<ol>
+<li><b>A hand-solved example.</b> Four hours priced $10, $50, $20 and $40, with room for 1 MWh each. Job A needs 2 MWh in any hour; job B needs 1 MWh in hours 1–2 only. Grabbing the cheapest hours for job A first (hours 1 and 3) leaves job B only hour 2, for $80. The optimizer gives the $10 hour to job B, which has no other cheap option, and job A takes hours 3 and 4, for $70, the true minimum:<div class="math"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:5.3871em;vertical-align:-2.4435em;"></span><span class="mord"><span class="mtable"><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:2.9435em;"><span style="top:-5.1035em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord">Optimizer:</span></span><span class="mspace" style="margin-right:1em;"></span></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord">A first:</span></span><span class="mspace" style="margin-right:1em;"></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:2.4435em;"><span></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:2.9435em;"><span style="top:-5.1035em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord munder"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.75em;"><span style="top:-1.6103em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">B in hour 1</span></span></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord munder"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.75em;"><span class="svg-align" style="top:-2.2964em;"><span class="pstrut" style="height:3em;"></span><span class="stretchy" style="height:0.548em;min-width:1.6em;"><span class="brace-left" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMinYMin slice"><path d="M0 6l6-6h17c12.688 0 19.313.3 20 1 4 4 7.313 8.3 10 13
+ 35.313 51.3 80.813 93.8 136.5 127.5 55.688 33.7 117.188 55.8 184.5 66.5.688
+ 0 2 .3 4 1 18.688 2.7 76 4.3 172 5h399450v120H429l-6-1c-124.688-8-235-61.7
+-331-161C60.687 138.7 32.312 99.3 7 54L0 41V6z"/></svg></span><span class="brace-center" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMidYMin slice"><path d="M199572 214
+c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
+ 53.3-86.7 123.7-153 211-199 66.7-36 137.3-56.3 212-62h199568v120H200432c-178.3
+ 11.7-311.7 78.3-403 201-6 8-9.7 12-11 12-.7.7-6.7 1-18 1s-17.3-.3-18-1c-1.3 0
+-5-4-11-12-44.7-59.3-101.3-106.3-170-141s-145.3-54.3-229-60H0V214z"/></svg></span><span class="brace-right" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMaxYMin slice"><path d="M399994 0l6 6v35l-6 11c-56 104-135.3 181.3-238 232-57.3
+ 28.7-117 45-179 50H-300V214h399897c43.3-7 81-15 113-26 100.7-33 179.7-91 237
+-174 2.7-5 6-9 10-13 .7-1 7.3-1 20-1h17z"/></svg></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">$10</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7036em;"><span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3897em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord munder"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.75em;"><span style="top:-1.5826em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">A in hours 3, 4</span></span></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord munder"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.75em;"><span class="svg-align" style="top:-2.2687em;"><span class="pstrut" style="height:3em;"></span><span class="stretchy" style="height:0.548em;min-width:1.6em;"><span class="brace-left" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMinYMin slice"><path d="M0 6l6-6h17c12.688 0 19.313.3 20 1 4 4 7.313 8.3 10 13
+ 35.313 51.3 80.813 93.8 136.5 127.5 55.688 33.7 117.188 55.8 184.5 66.5.688
+ 0 2 .3 4 1 18.688 2.7 76 4.3 172 5h399450v120H429l-6-1c-124.688-8-235-61.7
+-331-161C60.687 138.7 32.312 99.3 7 54L0 41V6z"/></svg></span><span class="brace-center" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMidYMin slice"><path d="M199572 214
+c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
+ 53.3-86.7 123.7-153 211-199 66.7-36 137.3-56.3 212-62h199568v120H200432c-178.3
+ 11.7-311.7 78.3-403 201-6 8-9.7 12-11 12-.7.7-6.7 1-18 1s-17.3-.3-18-1c-1.3 0
+-5-4-11-12-44.7-59.3-101.3-106.3-170-141s-145.3-54.3-229-60H0V214z"/></svg></span><span class="brace-right" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMaxYMin slice"><path d="M399994 0l6 6v35l-6 11c-56 104-135.3 181.3-238 232-57.3
+ 28.7-117 45-179 50H-300V214h399897c43.3-7 81-15 113-26 100.7-33 179.7-91 237
+-174 2.7-5 6-9 10-13 .7-1 7.3-1 20-1h17z"/></svg></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">$20</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">$40</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7313em;"><span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.5535em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord">$70</span></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mord munder"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.75em;"><span style="top:-1.5826em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">A in hours 1, 3</span></span></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord munder"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.75em;"><span class="svg-align" style="top:-2.2687em;"><span class="pstrut" style="height:3em;"></span><span class="stretchy" style="height:0.548em;min-width:1.6em;"><span class="brace-left" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMinYMin slice"><path d="M0 6l6-6h17c12.688 0 19.313.3 20 1 4 4 7.313 8.3 10 13
+ 35.313 51.3 80.813 93.8 136.5 127.5 55.688 33.7 117.188 55.8 184.5 66.5.688
+ 0 2 .3 4 1 18.688 2.7 76 4.3 172 5h399450v120H429l-6-1c-124.688-8-235-61.7
+-331-161C60.687 138.7 32.312 99.3 7 54L0 41V6z"/></svg></span><span class="brace-center" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMidYMin slice"><path d="M199572 214
+c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
+ 53.3-86.7 123.7-153 211-199 66.7-36 137.3-56.3 212-62h199568v120H200432c-178.3
+ 11.7-311.7 78.3-403 201-6 8-9.7 12-11 12-.7.7-6.7 1-18 1s-17.3-.3-18-1c-1.3 0
+-5-4-11-12-44.7-59.3-101.3-106.3-170-141s-145.3-54.3-229-60H0V214z"/></svg></span><span class="brace-right" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMaxYMin slice"><path d="M399994 0l6 6v35l-6 11c-56 104-135.3 181.3-238 232-57.3
+ 28.7-117 45-179 50H-300V214h399897c43.3-7 81-15 113-26 100.7-33 179.7-91 237
+-174 2.7-5 6-9 10-13 .7-1 7.3-1 20-1h17z"/></svg></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">$10</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">$20</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7313em;"><span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.5535em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord munder"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.75em;"><span style="top:-1.6103em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">B in hour 2</span></span></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord munder"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.75em;"><span class="svg-align" style="top:-2.2964em;"><span class="pstrut" style="height:3em;"></span><span class="stretchy" style="height:0.548em;min-width:1.6em;"><span class="brace-left" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMinYMin slice"><path d="M0 6l6-6h17c12.688 0 19.313.3 20 1 4 4 7.313 8.3 10 13
+ 35.313 51.3 80.813 93.8 136.5 127.5 55.688 33.7 117.188 55.8 184.5 66.5.688
+ 0 2 .3 4 1 18.688 2.7 76 4.3 172 5h399450v120H429l-6-1c-124.688-8-235-61.7
+-331-161C60.687 138.7 32.312 99.3 7 54L0 41V6z"/></svg></span><span class="brace-center" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMidYMin slice"><path d="M199572 214
+c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
+ 53.3-86.7 123.7-153 211-199 66.7-36 137.3-56.3 212-62h199568v120H200432c-178.3
+ 11.7-311.7 78.3-403 201-6 8-9.7 12-11 12-.7.7-6.7 1-18 1s-17.3-.3-18-1c-1.3 0
+-5-4-11-12-44.7-59.3-101.3-106.3-170-141s-145.3-54.3-229-60H0V214z"/></svg></span><span class="brace-right" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMaxYMin slice"><path d="M399994 0l6 6v35l-6 11c-56 104-135.3 181.3-238 232-57.3
+ 28.7-117 45-179 50H-300V214h399897c43.3-7 81-15 113-26 100.7-33 179.7-91 237
+-174 2.7-5 6-9 10-13 .7-1 7.3-1 20-1h17z"/></svg></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">$50</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7036em;"><span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3897em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord">$80</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:2.4435em;"><span></span></span></span></span></span></span></span></span></span></span></span></div></li>
+<li><b>A case with a known answer.</b> With a 1-hour deadline nothing can move, so savings must be zero. They are.</li>
+<li><b>Rules respected.</b> Every week, capacity is never exceeded and every job finishes on time.</li>
+</ol>
+
+<!-- 6 -->
+<h2 id="s6">6 &nbsp;Results</h2>
+<p>A flexible data center pays about $55 instead of $90 per MWh for its flexible work in Virginia, and $21 instead of $33 in Texas, and a simple rule gets most of that saving.</p>
+<h3>6.1 The storm week</h3>
+<p>In the week of the January 2026 winter storm (January 24–31), the optimizer saved $2,145 in Virginia and $2,863 in Texas for one 1 MW data center. Short spikes were easy to dodge; a storm lasting several days was much harder, because work cannot wait longer than its deadline.</p>
+<h3>6.2 The value ladder: five ways to decide when to run work</h3>
+<p>I tested five strategies over 48 weeks in both markets, from simplest to smartest: run immediately (the baseline), run at night (1–6 am), a simple rule that plans on the average price for each hour over the past four weeks, the price-aware optimizer, and perfect hindsight (the ceiling, impossible in practice).</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 720 290" role="img" aria-label="Figure 2: savings by strategy in Virginia and Texas">
+<text x="210" y="28" font-size="15" font-style="italic" fill="#111111">(a) Virginia</text>
+<text x="470" y="28" font-size="15" font-style="italic" fill="#111111">(b) Texas</text>
+<text x="0" y="75" font-size="14" fill="#111111">Run at night (1–6 am)</text>
+<text x="0" y="120" font-size="14" font-weight="600" fill="#111111">Simple rule (past 4 weeks)</text>
+<text x="0" y="165" font-size="14" fill="#111111">Price-aware optimizer</text>
+<text x="0" y="210" font-size="14" fill="#111111">Perfect hindsight</text>
+<rect x="210" y="59" width="11" height="22" fill="#9AA3AD"/>
+<rect x="210" y="104" width="125" height="22" fill="#1B4F8C"/>
+<rect x="210" y="149" width="154" height="22" fill="#9AA3AD"/>
+<rect x="210.5" y="194.5" width="208" height="21" fill="none" stroke="#111111" stroke-dasharray="3 3"/>
+<text x="227" y="75" font-size="13" fill="#111111">2.7</text>
+<text x="341" y="120" font-size="13" font-weight="600" fill="#111111">31.3</text>
+<text x="370" y="165" font-size="13" fill="#111111">38.6</text>
+<text x="424" y="210" font-size="13" fill="#111111">52.0</text>
+<rect x="464" y="59" width="6" height="22" fill="#9AA3AD"/>
+<rect x="470" y="104" width="109" height="22" fill="#1B4F8C"/>
+<rect x="470" y="149" width="139" height="22" fill="#9AA3AD"/>
+<rect x="470.5" y="194.5" width="165" height="21" fill="none" stroke="#111111" stroke-dasharray="3 3"/>
+<text x="460" y="75" font-size="13" text-anchor="end" fill="#111111">−1.5</text>
+<text x="585" y="120" font-size="13" font-weight="600" fill="#111111">27.2</text>
+<text x="615" y="165" font-size="13" fill="#111111">34.8</text>
+<text x="642" y="210" font-size="13" fill="#111111">41.2</text>
+<g stroke="#111111">
+<line x1="210" y1="44" x2="210" y2="232"/><line x1="210" y1="232" x2="410" y2="232"/>
+<line x1="470" y1="44" x2="470" y2="232"/><line x1="470" y1="232" x2="670" y2="232"/>
+<line x1="250" y1="232" x2="250" y2="237"/><line x1="290" y1="232" x2="290" y2="237"/><line x1="330" y1="232" x2="330" y2="237"/><line x1="370" y1="232" x2="370" y2="237"/><line x1="410" y1="232" x2="410" y2="237"/>
+<line x1="510" y1="232" x2="510" y2="237"/><line x1="550" y1="232" x2="550" y2="237"/><line x1="590" y1="232" x2="590" y2="237"/><line x1="630" y1="232" x2="630" y2="237"/><line x1="670" y1="232" x2="670" y2="237"/>
+</g>
+<g font-size="12" text-anchor="middle" fill="#111111">
+<text x="210" y="252">0</text><text x="290" y="252">20</text><text x="370" y="252">40</text>
+<text x="470" y="252">0</text><text x="550" y="252">20</text><text x="630" y="252">40</text>
+</g>
+<text x="310" y="278" font-size="13" text-anchor="middle" fill="#111111">Savings (%)</text>
+<text x="570" y="278" font-size="13" text-anchor="middle" fill="#111111">Savings (%)</text>
+</svg>
+</div>
+<figcaption><b>Figure 2.</b> Savings on the flexible work's electricity cost relative to running it immediately, 48 weeks from November 2025. A simple rule based on the past four weeks' prices captures 81% (Virginia) and 78% (Texas) of the optimizer's savings. The dashed bar is perfect hindsight, an upper bound no real strategy can reach. Data: PJM and ERCOT [5–8]; author's simulation.</figcaption>
+</figure>
+<p>The intuitive rule fails: night is not reliably cheap, and in Texas it costs more than running immediately. The simple rule needs no forecast of the future, yet captures about 80% of the optimizer's savings in both markets.</p>
+
+<h3>6.3 What it is worth in dollars</h3>
+<div class="table"><table>
+<thead><tr><th>Strategy</th><th class="n">Virginia: cost ($/MWh)</th><th class="n">Texas: cost ($/MWh)</th><th class="n">Virginia: savings per flexible MW-year</th><th class="n">Texas: savings per flexible MW-year</th></tr></thead>
+<tbody>
+<tr><td>Run immediately (baseline)</td><td class="n">90.0</td><td class="n">32.8</td><td class="n">$0</td><td class="n">$0</td></tr>
+<tr><td>Run at night (1–6 am)</td><td class="n">87.6</td><td class="n">33.3</td><td class="n">$21,000</td><td class="n">−$4,000</td></tr>
+<tr><td>Simple rule (past 4 weeks)</td><td class="n">61.8</td><td class="n">23.9</td><td class="n">$247,000</td><td class="n">$78,000</td></tr>
+<tr><td>Price-aware optimizer</td><td class="n">55.3</td><td class="n">21.4</td><td class="n">$305,000</td><td class="n">$100,000</td></tr>
+<tr><td>Perfect hindsight (ceiling)</td><td class="n">43.2</td><td class="n">19.3</td><td class="n">$410,000</td><td class="n">$118,000</td></tr>
+</tbody></table></div>
+<p>A Virginia data center is worth about three times as much per flexible megawatt as a Texas one, because Virginia's prices are higher and spikier. The value also shifts by season: Virginia saves most in summer (about $1,890 a week with the optimizer, against $1,221 in winter), while Texas saves most in winter ($611 a week, against $363 in summer).</p>
+<h3>6.4 The best time of day</h3>
+<p>I tested every possible start time for a fixed 5-hour window. The best window starts at 11:00 in Virginia and 12:00 in Texas, around midday, because it pulls work away from the 4–9 pm evening peak, the most expensive hours. A fixed window still holds only about a third of a day's flexible work, so it cannot match the price-aware strategies.</p>
+<h3>6.5 The 48-hour surprise</h3>
+<p>I expected a 48-hour deadline to save more than a 24-hour one. In Virginia it saved less. The optimizer plans on day-ahead prices, so with more room it moved more work into hours that looked cheap the day before, and real-time prices then spiked: one night in late January was planned at about $390/MWh and cost about $1,750. More flexibility can backfire when the forecast is wrong, which is why better forecasting matters.</p>
+
+<!-- 7 -->
+<h2 id="s7">7 &nbsp;Business and market view</h2>
+<p>Flexibility makes a data center cheaper to supply. How much of that value the data center keeps depends on its contract, and across the US the value is roughly $0.3–0.8 billion a year in the middle case.</p>
+<h3>7.1 Electricity is a small share of AI cost</h3>
+<p>An H100 GPU rents for about $2.92 per hour [9] and draws about 0.9–1.3 kWh per hour including cooling. Electricity is therefore only about 2–4% of the cost of AI computing. The savings are real money per site but small per GPU: about 1% of revenue in Virginia and under 0.5% in Texas.</p>
+<h3>7.2 Who captures the value</h3>
+<p>Most data centers do not pay hourly prices directly. In Virginia, Dominion's new GS-5 rate class starts January 1, 2027 for customers of 25 MW or more, with 14-year contracts and minimum demand charges of at least 85% of transmission and distribution costs and 60% of generation costs [10]. In Texas, customers choose a fixed price, a fixed block with a market-priced remainder, or a fully market-indexed price [11, 12], and data centers mostly hedge with long-term fixed-price contracts [13].</p>
+<p>A fixed price does not remove the hourly cost: the supplier still buys power at hourly prices and sets the fixed price from its expected cost to serve. A flexible data center is cheaper to supply, so my results measure <b>the value of flexibility at wholesale prices, to whoever carries the price risk</b>. A data center captures it in four ways:</p>
+<ol>
+<li><b>A market-indexed contract:</b> savings reach the bill directly.</li>
+<li><b>A lower fixed price at renewal:</b> a flexible customer is cheaper to supply.</li>
+<li><b>Lower peak charges:</b> PJM capacity costs and Texas's 4CP transmission charge (about $66.76 per kW-year [14]) depend on use in the grid's busiest hours. Texas regulators have proposed replacing 4CP with a 12-peak method [15].</li>
+<li><b>Grid programs:</b> payments for cutting use when the grid is stressed, and possibly a faster grid connection.</li>
+</ol>
+<h3>7.3 The business: a scheduling software company</h3>
+<div class="table"><table>
+<tbody>
+<tr><th scope="row">What I sell</th><td>Software that connects to a data center's job queue, decides when flexible jobs run, and reports the dollars saved each month</td></tr>
+<tr><th scope="row">What I buy</th><td>Little: cloud servers, price data (PJM and ERCOT data are free) and people, so margins are high</td></tr>
+<tr><th scope="row">Client</th><td>AI cloud providers and data center operators that pay hourly prices or peak charges and run work that can wait. Hyperscalers like Google mostly build their own tools.</td></tr>
+<tr><th scope="row">Price</th><td>A share of verified savings, for example 20%. The "run immediately" result is the baseline.</td></tr>
+<tr><th scope="row">Competition</th><td>Emerald AI, backed by Nvidia, raised $150 million in August 2026 [16]; Nvidia's own flexibility software; in-house tools at the largest companies</td></tr>
+</tbody></table></div>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 720 320" role="img" aria-label="Figure 3: how the scheduling software business works">
+<defs>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#111111"/></marker>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1B4F8C"/></marker>
+</defs>
+<g font-size="14" font-style="italic" fill="#555555" text-anchor="middle"><text x="70" y="22">What I buy</text><text x="325" y="22">What I sell</text><text x="635" y="22">Who pays me</text></g>
+<g fill="#FFFFFF" stroke="#111111" stroke-width="1">
+<rect x="0.5" y="40.5" width="139" height="51"/><rect x="0.5" y="104.5" width="139" height="51"/><rect x="0.5" y="168.5" width="139" height="51"/>
+<rect x="550.5" y="40.5" width="169" height="179"/><rect x="550.5" y="255.5" width="169" height="55"/>
+</g>
+<rect x="216" y="41" width="218" height="178" fill="#E8EEF6" stroke="#1B4F8C" stroke-width="2"/>
+<rect x="215.5" y="245.5" width="219" height="69" fill="#FFFFFF" stroke="#555555" stroke-dasharray="4 3"/>
+<g fill="none" stroke="#111111" stroke-width="1">
+<line x1="141" y1="66" x2="212" y2="100" marker-end="url(#ak)"/><line x1="141" y1="130" x2="212" y2="130" marker-end="url(#ak)"/><line x1="141" y1="194" x2="212" y2="160" marker-end="url(#ak)"/>
+<line x1="436" y1="100" x2="547" y2="100" marker-end="url(#ak)"/>
+</g>
+<g fill="none" stroke="#1B4F8C" stroke-width="1.5">
+<line x1="549" y1="160" x2="439" y2="160" marker-end="url(#ab)"/><line x1="635" y1="221" x2="635" y2="252" marker-end="url(#ab)"/>
+</g>
+<g text-anchor="middle" fill="#111111">
+<text x="70" y="62" font-size="14" font-weight="600">Price data</text><text x="70" y="81" font-size="12" fill="#444444">PJM, ERCOT (free)</text>
+<text x="70" y="126" font-size="14" font-weight="600">Cloud servers</text><text x="70" y="145" font-size="12" fill="#444444">to run the software</text>
+<text x="70" y="190" font-size="14" font-weight="600">People</text><text x="70" y="209" font-size="12" fill="#444444">engineers, sales</text>
+<text x="325" y="100" font-size="15" font-weight="600">My software</text>
+<text x="325" y="124" font-size="13" fill="#444444">connects to the job queue</text><text x="325" y="143" font-size="13" fill="#444444">decides when flexible jobs run</text><text x="325" y="162" font-size="13" fill="#444444">reports the dollars saved</text>
+<text x="635" y="100" font-size="15" font-weight="600">Client</text>
+<text x="635" y="124" font-size="13" fill="#444444">AI cloud provider or</text><text x="635" y="143" font-size="13" fill="#444444">data center operator</text><text x="635" y="162" font-size="13" fill="#444444">with work that can wait</text>
+<text x="635" y="278" font-size="14" font-weight="600">Utility or supplier</text><text x="635" y="297" font-size="12" fill="#444444">sells the power</text>
+<text x="325" y="266" font-size="14" font-weight="600">Competition</text><text x="325" y="285" font-size="12" fill="#444444">Emerald AI · Nvidia's own software</text><text x="325" y="303" font-size="12" fill="#444444">in-house tools at hyperscalers</text>
+<text x="491" y="78" font-size="12">job schedule and</text><text x="491" y="93" font-size="12">savings report</text>
+</g>
+<g font-size="12" fill="#1B4F8C"><text x="494" y="178" text-anchor="middle">fee: 20% of</text><text x="494" y="193" text-anchor="middle">verified savings</text><text x="627" y="241" text-anchor="end">pays a lower bill</text></g>
+</svg>
+</div>
+<figcaption><b>Figure 3.</b> How the business works. Black arrows show what flows (inputs, schedules and reports); blue arrows show money. The client's savings are measured against running every job as soon as it arrives, and I keep a share of them, for example 20%.</figcaption>
+</figure>
+<p><b>One customer.</b> Take a 50 MW site where 25% of the work can wait (12.5 MW). Using the realistic simple rule, it saves about $3.1 million a year in Virginia, so a 20% fee is about $620,000; in Texas it saves about $975,000, a fee of about $195,000. Virginia customers are worth about three times as much.</p>
+<h3>7.4 Market size</h3>
+<p>A reality check first: ChatGPT handles about 2.5 billion prompts a day [17], and Google measured 0.24 Wh per typical text prompt [18]. That is about 219 GWh a year, or 25 MW on average, so shifting simple chat saves only $2–8 million a year. Most AI electricity goes to training, reasoning models, agents and batch jobs.</p>
+<p>For all US AI data centers (68 TWh in 2026, about 7.8 GW on average [1]), savings equal flexible energy × $9–35 per MWh (my results) plus flexible megawatts × $67,000–120,000 per MW-year (from the Texas 4CP charge to PJM's capacity price):</p>
+<div class="table"><table>
+<thead><tr><th>Share of AI work that can wait</th><th class="n">Energy savings per year</th><th class="n">Peak-charge savings per year</th><th class="n">Total per year</th><th class="n">Software revenue at a 20% share</th></tr></thead>
+<tbody>
+<tr><td>10%</td><td class="n">$61–236M</td><td class="n">$52–93M</td><td class="n">about $110–330M</td><td class="n">about $22–66M</td></tr>
+<tr><td>25%</td><td class="n">$151–591M</td><td class="n">$130–233M</td><td class="n">about $280–820M</td><td class="n">about $56–165M</td></tr>
+<tr><td>50%</td><td class="n">$303M–$1.18B</td><td class="n">$259–466M</td><td class="n">about $560M–$1.6B</td><td class="n">about $112–330M</td></tr>
+</tbody></table></div>
+<p><b>The bigger prize may be a faster grid connection.</b> A Duke study found that 76–126 GW of new load could connect to today's grid if it accepted cutbacks 0.25–1% of the time, about 85–366 hours a year [19]. One megawatt of GPUs rents for about $20–28 million a year, so each month online sooner is worth about $2 million per megawatt in revenue.</p>
+
+<!-- 8 -->
+<h2 id="s8">8 &nbsp;Limitations</h2>
+<p>The results are a careful first estimate, with six known limits that the spring work addresses.</p>
+<ol>
+<li><b>One year of prices.</b> It includes a severe winter storm, so savings may be higher than in a calmer year.</li>
+<li><b>A stylized data center.</b> The 60% always-on and 25% flexible shares are assumptions, not measurements; only the deadline (24 vs 48 hours) has been varied so far.</li>
+<li><b>Too much foresight.</b> The optimizer sees the whole week's day-ahead prices at once; a real data center only knows tomorrow's.</li>
+<li><b>Energy prices only.</b> Peak and capacity charges, and the GS-5 minimum charges, are not yet in the simulator.</li>
+<li><b>Wholesale view.</b> The savings are the value at wholesale prices; how much a given data center keeps depends on its contract.</li>
+<li><b>No scale effect.</b> The model treats one data center as too small to move prices; if the whole industry shifted, cheap hours would become more expensive and savings per MWh would shrink.</li>
+</ol>
+
+<!-- 9 -->
+<h2 id="s9">9 &nbsp;Agentic AI next steps</h2>
+<p>To spend my time on building rather than busywork, I am designing three AI agents to automate parts of the spring research: a scenario agent that runs my simulator, an experiment runner for the machine-learning models, and a fact checker for my thesis draft.</p>
+<h3>9.1 Shared design rules</h3>
+<p>All three agents follow the same pattern. Each one runs on my laptop and calls the Claude API only to decide which step to take next; my own code does the work.</p>
+<ul>
+<li><b>Tools wrap my code.</b> The agent chooses which tool to call; my Python functions do the computing.</li>
+<li><b>Numbers only from tools.</b> A check in the code rejects any answer containing a number that cannot be traced to a tool result.</li>
+<li><b>Privacy guard.</b> Raw PJM prices and LMSYS conversations never leave my laptop; only totals and scores are sent to the model.</li>
+<li><b>Human approval.</b> Nothing changes my data, results or reading list until I type yes.</li>
+<li><b>Logs and limits.</b> Every step, tool call and cost is logged, and each run stops after a fixed number of rounds.</li>
+<li><b>Tests (evals).</b> Each agent has its own test set with known answers, run before I rely on it.</li>
+</ul>
+<p>In each diagram below, the numbered arrows give the order of the steps: blue is the agent's loop, yellow the guardrails in code, green my approval or review, and the dashed box the only part outside my laptop.</p>
+
+<h3>9.2 Agent 1: the scenario agent</h3>
+<p>The scenario agent answers questions such as "How much does Texas save in summer with a 48-hour deadline?" using my simulator's results. It is now live: you can try it on my <a href="/scheduler-agent.html">Scheduler Agent page</a>. Before it went online, it scored 30 out of 30 on a test of questions whose correct answers come straight from my results files, including two it should decline. In January it will also run the sensitivity tests.</p>
+<figure class="wide">
+<a href="images/agent1-scenario-agent.png"><img src="images/agent1-scenario-agent.png" width="1800" height="1465" loading="lazy" alt="Diagram of the scenario agent: my question goes to the agent loop, which asks the Claude API which tool to call; guardrails check each call; the tools run the simulator on local price data; a number check verifies the answer before it reaches me; saving requires my approval; every step is logged and scored by evals."></a>
+<figcaption><b>Figure 4.</b> The scenario agent. Six tools wrap the simulator; the model only sees totals, and every number in an answer is checked against a tool result. Tested on 30 questions whose answers are read from my results files. Select the image to open it full size.</figcaption>
+</figure>
+
+<h3>9.3 Agent 2: the experiment runner</h3>
+<p>The experiment runner trains and scores the models that predict how long an AI answer will be. It works through my experiment plan, chooses the next experiment from past scores, and returns a comparison table. The LMSYS-Chat-1M conversations [20] never leave my laptop: features and embeddings are computed locally, and only scores reach the model.</p>
+<figure class="wide">
+<a href="images/agent2-experiment-runner.png"><img src="images/agent2-experiment-runner.png" width="1800" height="1465" loading="lazy" alt="Diagram of the experiment runner: I start a run with my plan; the agent loop asks the Claude API for the next experiment; guardrails enforce the privacy guard, the model list and a budget; tools train and evaluate scikit-learn models on local LMSYS data; I approve the chosen model, which feeds the simulator."></a>
+<figcaption><b>Figure 5.</b> The experiment runner. Its evals rerun three known experiments, whose scores must match, and include a leak test: a planted secret string must never appear in any request sent to the API. Select the image to open it full size.</figcaption>
+</figure>
+
+<h3>9.4 Agent 3: the fact checker</h3>
+<p>The fact checker reads my thesis draft, finds every number, and checks each one against my results files. It is read-only: it writes a flag report, and I fix the numbers myself.</p>
+<figure class="wide">
+<a href="images/agent3-fact-checker.png"><img src="images/agent3-fact-checker.png" width="1800" height="1465" loading="lazy" alt="Diagram of the fact checker: I hand over my draft; the agent loop asks the Claude API to match each claim to a results table; guardrails keep it read-only; tools extract numbers and look up values; it writes a flag report that I review."></a>
+<figcaption><b>Figure 6.</b> The fact checker. Every flag must cite a table, a row and the value found. Its evals use a draft with 20 planted errors, all of which it must catch, and a clean draft on which it must raise no false alarms. Select the image to open it full size.</figcaption>
+</figure>
+
+<h3>9.5 What I will not automate</h3>
+<ul>
+<li><b>Research questions and assumptions,</b> such as how much work can wait or which strategies to test: these are judgment calls.</li>
+<li><b>Interpreting results and writing the thesis:</b> this is my work, under Duke's rules on the use of AI.</li>
+<li><b>Choosing the news events for the event study:</b> an agent could gather candidates with sources, but which ones count is a judgment call.</li>
+</ul>
+
+<!-- refs -->
+<h2 id="refs">References</h2>
+<ol class="refs" style="font-size: 15px; line-height: 1.55">
+<li>Gartner, via Network World (2026). <a href="https://www.networkworld.com/article/4193996/gartner-data-center-electricity-consumption-to-grow-26-in-2026.html"><i>Data center electricity consumption to grow 26% in 2026.</i></a></li>
+<li>PJM Interconnection (2025). <a href="https://www.pjm.com/-/media/DotCom/markets-ops/rpm/rpm-auction-info/2027-2028/2027-2028-bra-report.pdf"><i>2027/2028 Base Residual Auction Report.</i></a> See also the <a href="https://www.pjm.com/-/media/DotCom/markets-ops/rpm/rpm-auction-info/2026-2027/2026-2027-bra-report.pdf">2026/2027 report</a> and <a href="https://insidelines.pjm.com/pjm-capacity-auction-procures-sufficient-resources-to-meet-rto-reliability-requirement/">2025/2026 results</a>.</li>
+<li>Utility Dive (2025). <a href="https://www.utilitydive.com/news/pjm-interconnection-capacity-auction-data-centre/808264/"><i>PJM capacity auction hits $333.44/MW-day cap.</i></a></li>
+<li>IntuitionLabs (2026). <a href="https://intuitionlabs.ai/articles/batch-ai-processing-cost-turnaround"><i>Batch AI processing: cost and turnaround.</i></a></li>
+<li>PJM Interconnection. <a href="https://dataminer2.pjm.com/feed/da_hrl_lmps"><i>Data Miner 2: Day-Ahead Hourly LMPs.</i></a> Accessed November 2026.</li>
+<li>PJM Interconnection. <a href="https://dataminer2.pjm.com/feed/rt_hrl_lmps"><i>Data Miner 2: Real-Time Hourly LMPs.</i></a> Accessed November 2026.</li>
+<li>ERCOT. <a href="https://www.ercot.com/mp/data-products/data-product-details?id=NP4-180-ER"><i>Historical DAM Load Zone and Hub Prices (NP4-180-ER).</i></a> Accessed November 2026.</li>
+<li>ERCOT. <a href="https://www.ercot.com/mp/data-products/data-product-details?id=NP6-785-ER"><i>Historical RTM Load Zone and Hub Prices (NP6-785-ER).</i></a> Accessed November 2026.</li>
+<li>CloudZero (2026). <a href="https://cloudzero.com/blog/h100-gpu-cost/"><i>H100 GPU cost, October 2026.</i></a></li>
+<li>Inside Climate News (2026). <a href="https://insideclimatenews.org/news/07012026/virginia-regulators-approve-new-dominion-rates/"><i>Virginia regulators approve new Dominion rates.</i></a> See also <a href="https://virginiamercury.com/2025/11/25/scc-approves-chesterfield-gas-plant-and-dominion-rate-hike-creates-new-rate-class-for-data-centers/">Virginia Mercury</a>.</li>
+<li>TXU Energy. <a href="https://www.txu.com/business/medium-large-business.aspx"><i>Business electricity plans.</i></a></li>
+<li>Reliant. <a href="https://www.reliant.com/en/business/large-business/products-services/electricity-plans"><i>Electricity plans for large businesses.</i></a></li>
+<li>Data Center Knowledge. <a href="https://www.datacenterknowledge.com/energy-power-supply/texas-data-center-operators-keep-watch-as-weather-tests-the-grid"><i>Texas data center operators keep watch as weather tests the grid.</i></a></li>
+<li>NuWatt Energy (2026). <a href="https://nuwattenergy.com/en/texas/ercot-transmission-cost-reform-4cp-2026"><i>ERCOT transmission cost reform: 4CP.</i></a></li>
+<li>Public Utility Commission of Texas (2026). <a href="https://www.ercot.com/files/docs/2026/07/23/PUCT-Project-58000-pfp_adopted-9-July-2026.pdf"><i>Project 58000: proposal for publication.</i></a></li>
+<li>SiliconANGLE (2026). <a href="https://siliconangle.com/2026/09/17/nvidia-google-and-emerald-ai-launch-flexible-data-center-consortium/"><i>Nvidia, Google and Emerald AI launch flexible data center consortium.</i></a></li>
+<li>Eastleigh Voice (2025). <a href="https://eastleighvoice.co.ke/artificial%20intelligence/183553/chatgpt-now-handles-over-2-5-billion-prompts-a-day-openai-confirms"><i>ChatGPT now handles over 2.5 billion prompts a day, OpenAI confirms.</i></a></li>
+<li>Google Cloud (2025). <a href="https://cloud.google.com/blog/products/infrastructure/measuring-the-environmental-impact-of-ai-inference"><i>Measuring the environmental impact of AI inference.</i></a></li>
+<li>Norris, T. et al. (2025). <i>Rethinking Load Growth.</i> Nicholas Institute, Duke University. Summary: <a href="https://www.utilitydive.com/news/us-grid-headroom-flexible-load-data-center-ai-ev-duke-report/739767/">Utility Dive</a>.</li>
+<li>Zheng, L. et al. (2023). <a href="https://arxiv.org/abs/2309.11998"><i>LMSYS-Chat-1M: A Large-Scale Real-World LLM Conversation Dataset.</i></a> arXiv:2309.11998.</li>
+</ol>
+
+<p class="cite">Cite as: Boudara, H. (2026). <i>Cheap Hours, Expensive Chips: When Does Flexibility Pay for AI Data Centers?</i> Senior thesis end-of-semester report, Duke University.</p>
+</main>
+<footer>© 2026 Hanna Boudara</footer>
+</body>
+</html>
